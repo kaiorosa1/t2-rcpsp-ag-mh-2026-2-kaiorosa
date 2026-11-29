@@ -225,6 +225,7 @@ def torneio(makespans, rng, k = 2):
   # devolver o vencedor (o que tem menor makespan)
   return competidores[val_competidores.index(min(val_competidores))]
 
+# Função de Crossover do AG
 # q é o ponto de corte do crossover
 def crossover(mae, pai, q): 
     #comeco_mae: pega as q primeiras atividades da mae 
@@ -240,25 +241,35 @@ def crossover(mae, pai, q):
 
     return filho1, filho2
 
+# Função de Mutação do AG
+def mutacao(inst, lista, pm, rng):
+    nova_copia = lista[:] # usa uma cópia da lista original
+    for i in range(len(nova_copia) - 1):
+        if rng.random() >= pm: 
+            continue
+        x = nova_copia[i]
+        y = nova_copia[i + 1]
+        if y in inst.sucessores[x]:
+            continue
+        nova_copia[i] = y
+        nova_copia[i + 1] = x
+    return nova_copia
 
 if __name__ == "__main__":
-    caminho = Path(__file__).parent / "j30" / "j301_1.sm"
-    inst = le_instancia(caminho)
+    # caminho = Path(__file__).parent / "j30" / "j301_1.sm"
+    # inst = le_instancia(caminho)
     rng = random.Random(31)
-    # for nome in ["j30/j301_1", "j60/j603_6", "j120/j1201_1"]:
-    #     inst = le_instancia(Path(__file__).parent / f"{nome}.sm")
-    #     for _ in range(300):
-    #         lista = lista_aleatoria(inst, rng)
-    #         assert eh_lista_viavel(inst, lista)
-    #         inicio, makespan = ssgs(inst, lista)
-    #         assert not verifica(inst, inicio, makespan)
-    #     print(nome, "ok")
-    
-    n = inst.n_atividades - 2
-    for _ in range(1000):
-        mae = lista_aleatoria(inst, rng)
-        pai = lista_aleatoria(inst, rng)
-        q = rng.randint(1, n - 1)
-        f1, f2 = crossover(mae, pai, q)
-        assert eh_lista_viavel(inst, f1) and eh_lista_viavel(inst, f2)
+    # teste de mutação
+    for nome in ["j30/j301_1", "j60/j603_6", "j120/j1201_1"]:
+        inst = le_instancia(Path(__file__).parent / f"{nome}.sm")
+        for pm in (0.0, 0.05, 1.0):
+            mudou = 0
+            for _ in range(1000):
+                original = lista_aleatoria(inst, rng)
+                copia = original[:]
+                mutante = mutacao(inst, original, pm, rng)
+                assert original == copia, "a mutação alterou o original"
+                assert eh_lista_viavel(inst, mutante), "mutante inviável"
+                mudou += (mutante != original)
+            print(f"{nome} pm={pm}: ok, mudaram {mudou / 1000:.1%}")
 
