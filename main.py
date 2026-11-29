@@ -65,20 +65,77 @@ def le_instancia(caminho):
 
 
 def imprime_instancia(inst):
-        print("nome:", inst.nome)
-        print("n_atividades:", inst.n_atividades)
-        print("n_recursos:", inst.n_recursos)
-        print("capacidade:", inst.capacidade)
-        print("soma das durações:", sum(inst.duracao))
-        print()
+    print("nome:", inst.nome)
+    print("n_atividades:", inst.n_atividades)
+    print("n_recursos:", inst.n_recursos)
+    print("capacidade:", inst.capacidade)
+    print("soma das durações:", sum(inst.duracao))
+    print()
 
-        # a atividade 0 (fictícia de início), a 1 (primeira real) e a última (fictícia de fim)
-        for a in (0, 1, inst.n_atividades - 1):
-            print(f"atividade {a}: duracao={inst.duracao[a]} uso={inst.uso[a]} "
-                f"sucessores={inst.sucessores[a]} predecessores={inst.predecessores[a]}")
+    # a atividade 0 (fictícia de início), a 1 (primeira real) e a última (fictícia de fim)
+    for a in (0, 1, inst.n_atividades - 1):
+        print(f"atividade {a}: duracao={inst.duracao[a]} uso={inst.uso[a]} "
+            f"sucessores={inst.sucessores[a]} predecessores={inst.predecessores[a]}")
 
+def monta_instancia(duracao, uso, capacidade, predecessores, nome="teste"):
+    n_atividades = len(duracao)
+    n_recursos = len(capacidade)
+
+    sucessores = [[] for _ in range(n_atividades)]
+    for a in range(n_atividades):
+        for p in predecessores[a]:
+            sucessores[p].append(a)
+
+    return Instancia(nome, n_atividades, n_recursos, duracao, uso, capacidade, sucessores, predecessores)
+
+def pode_alocar(inst, consumo_atual, a, t):
+    # Verifica se a atividade `a` pode ser alocada no instante `t`.
+    for x in range(t, t+ inst.duracao[a]):
+        for k in range(inst.n_recursos):
+            if consumo_atual[k][x] + inst.uso[a][k] > inst.capacidade[k]:
+                return False
+
+    return True
+
+def aloca(inst, consumo_atual, a, t):
+    # Aloca a atividade `a` no instante `t`, atualizando o consumo atual dos recursos.
+    for x in range(t, t+ inst.duracao[a]):
+        for k in range(inst.n_recursos):
+            consumo_atual[k][x] += inst.uso[a][k]
+
+# Algoritmo Serial Schedule Generation Scheme (SSGS)
+def ssgs(inst, lista):
+    consumo_atual = [[0] * (sum(inst.duracao)+1) for _ in range(inst.n_recursos)]
+    tempo_atual = 0
+    fim_atividade = [0] * inst.n_atividades
+
+    for a in lista:
+        if inst.predecessores[a]:
+            tempo_atual = max(fim_atividade[p] for p in inst.predecessores[a])
+
+        while not pode_alocar(inst, consumo_atual, a, tempo_atual):
+            tempo_atual += 1
+
+        aloca(inst, consumo_atual, a, tempo_atual)
+        fim_atividade[a] = tempo_atual + inst.duracao[a]
+
+    return max(fim_atividade)  
 
 if __name__ == "__main__":
     caminho = Path(__file__).parent / "j30" / "j301_1.sm"
-    inst = le_instancia(caminho)
+    # inst = le_instancia(caminho)
+    inst = monta_instancia(
+    duracao=[0, 2, 3, 2, 0],
+    uso=[[0], [3], [2], [2], [0]],
+    capacidade=[4],
+    predecessores=[[], [0], [0], [1], [2, 3]],
+    )
     imprime_instancia(inst)
+    print(inst.sucessores)
+    res = ssgs(inst, [1,2,3])
+    print("makespan:", res)
+    res = ssgs(inst, [2,1,3])
+    print("makespan:", res)
+    res = ssgs(inst, [1,3,2])
+    print("makespan:", res)
+
