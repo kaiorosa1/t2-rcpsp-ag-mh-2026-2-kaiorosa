@@ -108,6 +108,7 @@ def ssgs(inst, lista):
     consumo_atual = [[0] * (sum(inst.duracao)+1) for _ in range(inst.n_recursos)]
     tempo_atual = 0
     fim_atividade = [0] * inst.n_atividades
+    inicio = [0] * inst.n_atividades
 
     for a in lista:
         if inst.predecessores[a]:
@@ -118,8 +119,50 @@ def ssgs(inst, lista):
 
         aloca(inst, consumo_atual, a, tempo_atual)
         fim_atividade[a] = tempo_atual + inst.duracao[a]
+        inicio[a] = tempo_atual
 
-    return max(fim_atividade)  
+    makespan = max(fim_atividade)
+    inicio[inst.n_atividades - 1] = makespan  # atividade fictícia de fim
+    return inicio, makespan  
+
+def verifica(inst, inicio, makespan):
+    # verificador independente do SSGS, para checar se a solução é válida
+    motivos = [] # razoes para a solução ser inválida
+    if inicio[0] != 0:
+        motivos.append("atividade 0 não começa no tempo 0")
+    for a in range(inst.n_atividades):
+        if inicio[a] < 0:
+            motivos.append(f"atividade {a} tem início negativo")
+        if inst.predecessores[a]:
+            for p in inst.predecessores[a]:
+                if inicio[a] < inicio[p] + inst.duracao[p]:
+                    motivos.append(f"atividade {a} começa antes do fim do predecessor {p}")
+        fim_a = inicio[a] + inst.duracao[a]
+        # verifica que nenhuma atividade termina depois do makespan
+        if fim_a > makespan:
+            motivos.append(f"atividade {a} termina depois do makespan")
+        
+        # verifica se o makespan está correto
+        max_fim = max(inicio[a] + inst.duracao[a] for a in range(inst.n_atividades))
+    
+    if max_fim != makespan:
+       motivos.append(f"makespan calculado {max_fim} diferente do informado {makespan}")
+    
+    
+    # Confere de recursos por instante
+    for x in range(makespan):
+        for k in range(inst.n_recursos):
+            consumo = 0
+            for a in range(inst.n_atividades):
+                fim_a = inicio[a] + inst.duracao[a]
+                esta_rodando = inicio[a] <= x < fim_a
+                if esta_rodando:
+                    consumo += inst.uso[a][k]
+
+            if consumo > inst.capacidade[k]:
+                motivos.append(f"recurso {k} passa da capacidade no instante {x}")
+                
+    return motivos
 
 if __name__ == "__main__":
     caminho = Path(__file__).parent / "j30" / "j301_1.sm"
@@ -131,11 +174,14 @@ if __name__ == "__main__":
     predecessores=[[], [0], [0], [1], [2, 3]],
     )
     imprime_instancia(inst)
-    print(inst.sucessores)
-    res = ssgs(inst, [1,2,3])
-    print("makespan:", res)
-    res = ssgs(inst, [2,1,3])
-    print("makespan:", res)
-    res = ssgs(inst, [1,3,2])
-    print("makespan:", res)
+    # cronogramas validos
+    for lista, esperado in [([1, 2, 3], 5), ([2, 1, 3], 7), ([1, 3, 2], 5)]:
+        inicio, makespan = ssgs(inst, lista)
+        motivos = verifica(inst, inicio, makespan)
+        print(lista, "inicio:", inicio, "makespan:", makespan, "esperado:", esperado, "| problemas:", motivos)
+
+    # cronogramas inválidos 
+    # print("C começa em 1  :", verifica(inst, [0, 0, 2, 1, 5], 5))
+    # print("B começa em 0  :", verifica(inst, [0, 0, 0, 2, 5], 5))
+    # print("makespan solto :", verifica(inst, [0, 0, 2, 2, 5], 9))
 
