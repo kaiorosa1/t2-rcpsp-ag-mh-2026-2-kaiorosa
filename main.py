@@ -213,17 +213,37 @@ def lista_aleatoria(inst, rng):
             if pendentes[s] == 0:
                 elegiveis.append(s)
     return lista
-    
+
+
+# Troneio do AG
+def torneio(makespans, rng, k = 2):
+  # sortear k individuos diferentes da makespans (pelos indices)
+  idx_makespans = range(len(makespans))
+  competidores = rng.sample(idx_makespans, k)
+  # devolve os valores f(x) dos competidores
+  val_competidores = [makespans[x] for x in competidores]
+  # devolver o vencedor (o que tem menor makespan)
+  return competidores[val_competidores.index(min(val_competidores))]
+
+
 if __name__ == "__main__":
     # caminho = Path(__file__).parent / "j30" / "j301_1.sm"
     # inst = le_instancia(caminho)
-    rng = random.Random(31)
-    for nome in ["j30/j301_1", "j60/j603_6", "j120/j1201_1"]:
-        inst = le_instancia(Path(__file__).parent / f"{nome}.sm")
-        for _ in range(300):
-            lista = lista_aleatoria(inst, rng)
-            assert eh_lista_viavel(inst, lista)
-            inicio, makespan = ssgs(inst, lista)
-            assert not verifica(inst, inicio, makespan)
-        print(nome, "ok")
+    # rng = random.Random(31)
+    # for nome in ["j30/j301_1", "j60/j603_6", "j120/j1201_1"]:
+    #     inst = le_instancia(Path(__file__).parent / f"{nome}.sm")
+    #     for _ in range(300):
+    #         lista = lista_aleatoria(inst, rng)
+    #         assert eh_lista_viavel(inst, lista)
+    #         inicio, makespan = ssgs(inst, lista)
+    #         assert not verifica(inst, inicio, makespan)
+    #     print(nome, "ok")
+    rng = random.Random(7)
+    makespans = [10, 20, 30, 40]
+    vitorias = [0] * 4
+    for _ in range(10000):
+        vitorias[torneio(makespans, rng, k=2)] += 1
+    print(vitorias)
+    assert vitorias[3] == 0                                    
+    assert all(torneio(makespans, rng, k=4) == 0 for _ in range(1000))  
 
