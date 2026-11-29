@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+import random
 
 
 @dataclass
@@ -164,24 +165,65 @@ def verifica(inst, inicio, makespan):
                 
     return motivos
 
-if __name__ == "__main__":
-    caminho = Path(__file__).parent / "j30" / "j301_1.sm"
-    # inst = le_instancia(caminho)
-    inst = monta_instancia(
-    duracao=[0, 2, 3, 2, 0],
-    uso=[[0], [3], [2], [2], [0]],
-    capacidade=[4],
-    predecessores=[[], [0], [0], [1], [2, 3]],
-    )
-    imprime_instancia(inst)
-    # cronogramas validos
-    for lista, esperado in [([1, 2, 3], 5), ([2, 1, 3], 7), ([1, 3, 2], 5)]:
-        inicio, makespan = ssgs(inst, lista)
-        motivos = verifica(inst, inicio, makespan)
-        print(lista, "inicio:", inicio, "makespan:", makespan, "esperado:", esperado, "| problemas:", motivos)
+# Geração da lista aleatória de atividades 
 
-    # cronogramas inválidos 
-    # print("C começa em 1  :", verifica(inst, [0, 0, 2, 1, 5], 5))
-    # print("B começa em 0  :", verifica(inst, [0, 0, 0, 2, 5], 5))
-    # print("makespan solto :", verifica(inst, [0, 0, 2, 2, 5], 9))
+def eh_lista_viavel(inst, lista):
+    # verifica se a lista de atividades é viavel e respeita as precedencias
+    reais = set(range(1, inst.n_atividades - 1))
+    if len(lista) != len(reais):
+        return False
+    if set(lista) != reais:
+        return False
+    # Cria um dicionário com a posição de cada atividade na lista
+    posicao = {lista[i]: i for i in range(len(lista))}
+    for a in lista:
+        for p in inst.predecessores[a]:
+            if p == 0:
+                continue
+            if posicao[p] > posicao[a]:
+                return False
+    return True
+
+
+
+def lista_aleatoria(inst, rng):
+    pendentes = []
+    elegiveis = []
+    # inicializa o contador de predecessores pendentes
+    for a in range(inst.n_atividades):
+        contador = 0
+        for p in inst.predecessores[a]:
+            if p != 0:
+                contador += 1
+        pendentes.append(contador)
+    # gerar os elegiveis
+    for a in range(1, inst.n_atividades - 1):
+        if pendentes[a] == 0:
+            elegiveis.append(a)
+    
+    lista = []
+    while elegiveis:
+        a = rng.choice(elegiveis)
+        elegiveis.remove(a)
+        lista.append(a)
+        for s in inst.sucessores[a]:
+            if s == inst.n_atividades - 1:
+                continue
+            pendentes[s] -= 1
+            if pendentes[s] == 0:
+                elegiveis.append(s)
+    return lista
+    
+if __name__ == "__main__":
+    # caminho = Path(__file__).parent / "j30" / "j301_1.sm"
+    # inst = le_instancia(caminho)
+    rng = random.Random(31)
+    for nome in ["j30/j301_1", "j60/j603_6", "j120/j1201_1"]:
+        inst = le_instancia(Path(__file__).parent / f"{nome}.sm")
+        for _ in range(300):
+            lista = lista_aleatoria(inst, rng)
+            assert eh_lista_viavel(inst, lista)
+            inicio, makespan = ssgs(inst, lista)
+            assert not verifica(inst, inicio, makespan)
+        print(nome, "ok")
 
