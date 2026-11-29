@@ -64,18 +64,21 @@ def le_instancia(caminho):
     return Instancia(nome, n_atividades, n_recursos, duracao, uso, capacidade, sucessores, predecessores)
 
 
+def imprime_instancia(inst):
+        print("nome:", inst.nome)
+        print("n_atividades:", inst.n_atividades)
+        print("n_recursos:", inst.n_recursos)
+        print("capacidade:", inst.capacidade)
+        print("soma das durações:", sum(inst.duracao))
+        print()
+
+        # a atividade 0 (fictícia de início), a 1 (primeira real) e a última (fictícia de fim)
+        for a in (0, 1, inst.n_atividades - 1):
+            print(f"atividade {a}: duracao={inst.duracao[a]} uso={inst.uso[a]} "
+                f"sucessores={inst.sucessores[a]} predecessores={inst.predecessores[a]}")
+
+
 if __name__ == "__main__":
-    caminho = Path(__file__).parent / "j30_" / "j301_1.sm"
+    caminho = Path(__file__).parent / "j30" / "j301_1.sm"
     inst = le_instancia(caminho)
-
-    print("nome:", inst.nome)
-    print("n_atividades:", inst.n_atividades)
-    print("n_recursos:", inst.n_recursos)
-    print("capacidade:", inst.capacidade)
-    print("soma das durações:", sum(inst.duracao))
-    print()
-
-    # a atividade 0 (fictícia de início), a 1 (primeira real) e a última (fictícia de fim)
-    for a in (0, 1, inst.n_atividades - 1):
-        print(f"atividade {a}: duracao={inst.duracao[a]} uso={inst.uso[a]} "
-              f"sucessores={inst.sucessores[a]} predecessores={inst.predecessores[a]}")
+    imprime_instancia(inst)
