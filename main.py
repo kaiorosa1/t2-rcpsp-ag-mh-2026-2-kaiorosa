@@ -225,11 +225,26 @@ def torneio(makespans, rng, k = 2):
   # devolver o vencedor (o que tem menor makespan)
   return competidores[val_competidores.index(min(val_competidores))]
 
+# q é o ponto de corte do crossover
+def crossover(mae, pai, q): 
+    #comeco_mae: pega as q primeiras atividades da mae 
+    comeco_mae = mae[:q]
+    #resto_pai: filtra atividaes do pai que não estão no comeco_mae respeitando a ordem do pai
+    resto_pai = [a for a in pai if a not in comeco_mae]
+    filho1 = comeco_mae + resto_pai
+    #comeco_pai: pega as q primeiras atividades do pai
+    comeco_pai = pai[:q]
+    #resto_mae: filtra atividaes da mae que não estão no comeco_pai respeitando a ordem da mae
+    resto_mae = [a for a in mae if a not in comeco_pai]
+    filho2 = comeco_pai + resto_mae
+
+    return filho1, filho2
+
 
 if __name__ == "__main__":
-    # caminho = Path(__file__).parent / "j30" / "j301_1.sm"
-    # inst = le_instancia(caminho)
-    # rng = random.Random(31)
+    caminho = Path(__file__).parent / "j30" / "j301_1.sm"
+    inst = le_instancia(caminho)
+    rng = random.Random(31)
     # for nome in ["j30/j301_1", "j60/j603_6", "j120/j1201_1"]:
     #     inst = le_instancia(Path(__file__).parent / f"{nome}.sm")
     #     for _ in range(300):
@@ -238,12 +253,12 @@ if __name__ == "__main__":
     #         inicio, makespan = ssgs(inst, lista)
     #         assert not verifica(inst, inicio, makespan)
     #     print(nome, "ok")
-    rng = random.Random(7)
-    makespans = [10, 20, 30, 40]
-    vitorias = [0] * 4
-    for _ in range(10000):
-        vitorias[torneio(makespans, rng, k=2)] += 1
-    print(vitorias)
-    assert vitorias[3] == 0                                    
-    assert all(torneio(makespans, rng, k=4) == 0 for _ in range(1000))  
+    
+    n = inst.n_atividades - 2
+    for _ in range(1000):
+        mae = lista_aleatoria(inst, rng)
+        pai = lista_aleatoria(inst, rng)
+        q = rng.randint(1, n - 1)
+        f1, f2 = crossover(mae, pai, q)
+        assert eh_lista_viavel(inst, f1) and eh_lista_viavel(inst, f2)
 
