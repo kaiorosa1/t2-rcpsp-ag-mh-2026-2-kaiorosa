@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import random
 
+from seminario_artigo_ag_kaiorosa2026 import bits_para_inteiro
+
 
 @dataclass
 class Instancia:
@@ -255,21 +257,63 @@ def mutacao(inst, lista, pm, rng):
         nova_copia[i + 1] = x
     return nova_copia
 
-if __name__ == "__main__":
-    # caminho = Path(__file__).parent / "j30" / "j301_1.sm"
-    # inst = le_instancia(caminho)
-    rng = random.Random(31)
-    # teste de mutação
-    for nome in ["j30/j301_1", "j60/j603_6", "j120/j1201_1"]:
-        inst = le_instancia(Path(__file__).parent / f"{nome}.sm")
-        for pm in (0.0, 0.05, 1.0):
-            mudou = 0
-            for _ in range(1000):
-                original = lista_aleatoria(inst, rng)
-                copia = original[:]
-                mutante = mutacao(inst, original, pm, rng)
-                assert original == copia, "a mutação alterou o original"
-                assert eh_lista_viavel(inst, mutante), "mutante inviável"
-                mudou += (mutante != original)
-            print(f"{nome} pm={pm}: ok, mudaram {mudou / 1000:.1%}")
+# Função que representa uma geração do AG
+def uma_geracao(inst, populacao, makespans, pc, pm, k, rng):
+    N = len(populacao)
+    n = inst.n_atividades - 2  # n de atividades reais
+    posicao_elite = makespans.index(min(makespans))
+    elite = populacao[posicao_elite]
+    makespan_elite = makespans[posicao_elite]
 
+    nova = []
+    while len(nova) < N:
+        i1 = torneio(makespans, rng, k)
+        i2 = torneio(makespans, rng, k)
+
+        if rng.random() < pc:
+            q = rng.randint(1, n - 1)
+            f1, f2 = crossover(populacao[i1], populacao[i2], q)
+        else:
+            f1 = populacao[i1][:]
+            f2 = populacao[i2][:]
+
+        f1 = mutacao(inst, f1, pm, rng)
+        f2 = mutacao(inst, f2, pm, rng)
+        nova.append(f1)
+        nova.append(f2)
+
+    # Se N for impar, sobra um elemento. Tiramos o ultimo elemento para manter o tamanho correto.
+    if len(nova) > N:
+        nova.pop()
+
+    # a elite vai para a primeira posição.
+    nova[0] = elite
+    novos_makespans = [makespan_elite] + [0] * (N - 1)
+    for i in range(1, N):
+        (inicio, makespan) = ssgs(inst, nova[i])
+        novos_makespans[i] = makespan
+
+    return nova, novos_makespans
+
+if __name__ == "__main__":
+    caminho = Path(__file__).parent / "j30" / "j301_1.sm"
+    inst = le_instancia(caminho)
+    rng = random.Random(31)
+    N, pc, pm, k = 20, 0.9, 0.05, 2
+    # Teste 100 gerações do AG 
+    populacao = [lista_aleatoria(inst, rng) for _ in range(N)]
+    makespans = [ssgs(inst, lista)[1] for lista in populacao]
+    melhor = min(makespans)
+    print(f"geração 0: melhor {melhor}")
+
+    #rodar por 100 geraçoes chamando o uma_geracao
+    for g in range(1, 101):
+        populacao, makespans = uma_geracao(inst, populacao, makespans, pc, pm, k, rng)
+        if min(makespans) < melhor:
+            melhor = min(makespans)
+            print(f"geração {g}: melhor {melhor}")
+
+    # pega o mehor cromossomo da população final e calcula o makespan final
+    lista = populacao[makespans.index(min(makespans))]
+    inicio, makespan = ssgs(inst, lista)
+    print("makespan final:", makespan, "| problemas no verifica:", verifica(inst, inicio, makespan))
