@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 import random
+import time
 
-from seminario_artigo_ag_kaiorosa2026 import bits_para_inteiro
 
 
 @dataclass
@@ -295,25 +295,83 @@ def uma_geracao(inst, populacao, makespans, pc, pm, k, rng):
 
     return nova, novos_makespans
 
+
+
+def run(inst, N_Individuos, pm, k, pc, rng, tempo_max=None, max_geracoes=None, max_sem_melhora=None):
+    if tempo_max is None and max_geracoes is None and max_sem_melhora is None:
+        raise ValueError("defina ao menos um criterio de parada")
+    
+    t0 = time.time()
+
+    # Inicializa a população
+    populacao = [lista_aleatoria(inst, rng) for _ in range(N_Individuos)]
+    makespans = [ssgs(inst, lista)[1] for lista in populacao]
+    n_cronogramas = N_Individuos
+    melhor_makespan = min(makespans)
+    melhor_lista = populacao[makespans.index(melhor_makespan)].copy()
+    geracoes = 0 
+    sem_melhora = 0
+    parada = None
+    historico = [(0, n_cronogramas, 0.0, melhor_makespan)]
+
+
+    while True:
+        if tempo_max is not None and time.time() - t0 > tempo_max:
+            parada = "tempo_max"
+            break
+        if max_geracoes is not None and geracoes >= max_geracoes:
+            parada = "max_geracoes"
+            break
+        if max_sem_melhora is not None and sem_melhora >= max_sem_melhora:
+            parada = "max_sem_melhora"
+            break
+
+        geracoes += 1
+        populacao, makespans = uma_geracao(inst, populacao, makespans, pc, pm, k, rng)
+        n_cronogramas += N_Individuos - 1
+        melhor_geracao = min(makespans)
+        if melhor_geracao < melhor_makespan:
+            melhor_makespan = melhor_geracao
+            melhor_lista = populacao[makespans.index(melhor_makespan)].copy()
+            sem_melhora = 0
+        else:
+            sem_melhora += 1
+
+        historico.append((geracoes, n_cronogramas, time.time() - t0, melhor_makespan))
+
+    return  {
+        "melhor_makespan": melhor_makespan,
+        "melhor_lista": melhor_lista,
+        "n_cronogramas": n_cronogramas,
+        "geracoes": geracoes,
+        "sem_melhora": sem_melhora,
+        "historico": historico,
+        "parada": parada
+    }
+
+        
+
 if __name__ == "__main__":
     caminho = Path(__file__).parent / "j30" / "j301_1.sm"
     inst = le_instancia(caminho)
     rng = random.Random(31)
     N, pc, pm, k = 20, 0.9, 0.05, 2
-    # Teste 100 gerações do AG 
-    populacao = [lista_aleatoria(inst, rng) for _ in range(N)]
-    makespans = [ssgs(inst, lista)[1] for lista in populacao]
-    melhor = min(makespans)
-    print(f"geração 0: melhor {melhor}")
+    # Teste do Run
+    res = run(inst, N_Individuos=N, pm= pm, k=2, pc=pc, rng=rng,
+              tempo_max=10, max_sem_melhora=300)
 
-    #rodar por 100 geraçoes chamando o uma_geracao
-    for g in range(1, 101):
-        populacao, makespans = uma_geracao(inst, populacao, makespans, pc, pm, k, rng)
-        if min(makespans) < melhor:
-            melhor = min(makespans)
-            print(f"geração {g}: melhor {melhor}")
+    print("parou por:", res["parada"])
+    print("gerações:", res["geracoes"], "| cronogramas:", res["n_cronogramas"])
+    print("melhor makespan:", res["melhor_makespan"])
 
-    # pega o mehor cromossomo da população final e calcula o makespan final
-    lista = populacao[makespans.index(min(makespans))]
-    inicio, makespan = ssgs(inst, lista)
-    print("makespan final:", makespan, "| problemas no verifica:", verifica(inst, inicio, makespan))
+    # em que momento o melhor foi encontrado por ultimo
+    historico = res["historico"]
+    ultima = historico[0]
+    for i in range(1, len(historico)):
+        if historico[i][3] < historico[i - 1][3]:
+            ultima = historico[i]
+    print(f"ultima melhora: geração {ultima[0]}, {ultima[1]} cronogramas, {ultima[2]:.2f} s")
+
+    # confere o melhor cronograma com o verificador independente
+    inicio, makespan = ssgs(inst, res["melhor_lista"])
+    print("makespan do ssgs:", makespan, "| problemas no verifica:", verifica(inst, inicio, makespan))
