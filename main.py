@@ -297,7 +297,7 @@ def uma_geracao(inst, populacao, makespans, pc, pm, k, rng):
 
 
 
-def run(inst, N_Individuos, pm, k, pc, rng, tempo_max=None, max_geracoes=None, max_sem_melhora=None):
+def run(inst, N_Individuos, pm, k, pc, rng, tempo_max=None, max_geracoes=None, max_sem_melhora=None, alvo=None):
     if tempo_max is None and max_geracoes is None and max_sem_melhora is None:
         raise ValueError("defina ao menos um criterio de parada")
     
@@ -316,6 +316,9 @@ def run(inst, N_Individuos, pm, k, pc, rng, tempo_max=None, max_geracoes=None, m
 
 
     while True:
+        if alvo is not None and melhor_makespan <= alvo:
+            parada = "alvo"
+            break
         if tempo_max is not None and time.time() - t0 > tempo_max:
             parada = "tempo_max"
             break
